@@ -11,7 +11,7 @@ import {
 import qrcode from 'qrcode-generator';
 
 // --- Config ---
-const WS_URL = import.meta.env.VITE_WS_URL || `ws://${location.hostname}:8080`;
+const WS_URL = import.meta.env.VITE_WS_URL || 'wss://beam-signaling.fly.dev';
 const ONE_GB = 1024 * 1024 * 1024;
 
 // --- State ---
@@ -38,7 +38,7 @@ const $ = (id) => document.getElementById(id);
   localPeer = { id: generateId(), name: getDeviceName() };
   $('device-name').textContent = localPeer.name;
 
-  const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+)$/i);
+  const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+(?:-\d+)?)$/i);
   if (match) {
     roomCode = match[1].toLowerCase();
     $('room-code').textContent = roomCode;
@@ -63,7 +63,7 @@ function createRoom() {
 }
 
 function onPopState() {
-  const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+)$/i);
+  const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+(?:-\d+)?)$/i);
   if (!match) {
     // Navigated back to /
     if (signaling) {
@@ -118,13 +118,29 @@ function bindEvents() {
     setState('connected');
   });
 
+  $('leave-btn').addEventListener('click', leaveRoom);
+  $('new-room-btn').addEventListener('click', () => {
+    location.href = `/r/${generateRoomCode()}`;
+  });
+
   // Device name editing
   $('edit-name-btn').addEventListener('click', editDeviceName);
 }
 
+function leaveRoom() {
+  if (transfer) {
+    transfer.close();
+    transfer = null;
+  }
+  if (signaling) {
+    signaling.leave();
+  }
+  location.href = `/r/${generateRoomCode()}`;
+}
+
 function joinRoom() {
   const code = $('join-input').value.trim().toLowerCase();
-  if (code && /^[a-z]+-[a-z]+$/.test(code)) {
+  if (code && /^[a-z]+-[a-z]+(-\d+)?$/.test(code)) {
     location.href = `/r/${code}`;
   }
 }

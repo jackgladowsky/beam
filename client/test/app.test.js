@@ -73,22 +73,30 @@ const HTML_TEMPLATE = `
 `;
 
 describe('App routing logic', () => {
-  it('identifies room URL pattern /r/{code}', () => {
-    const match = '/r/swift-otter'.match(/^\/r\/([a-z]+-[a-z]+)$/i);
+  const ROOM_REGEX = /^\/r\/([a-z]+-[a-z]+(?:-\d+)?)$/i;
+
+  it('identifies room URL pattern /r/{code} with number suffix', () => {
+    const match = '/r/swift-otter-42'.match(ROOM_REGEX);
+    expect(match).toBeTruthy();
+    expect(match[1]).toBe('swift-otter-42');
+  });
+
+  it('still matches legacy room URLs without number suffix', () => {
+    const match = '/r/swift-otter'.match(ROOM_REGEX);
     expect(match).toBeTruthy();
     expect(match[1]).toBe('swift-otter');
   });
 
   it('does not match invalid room URLs', () => {
-    expect('/r/'.match(/^\/r\/([a-z]+-[a-z]+)$/i)).toBeNull();
-    expect('/r/notenough'.match(/^\/r\/([a-z]+-[a-z]+)$/i)).toBeNull();
-    expect('/r/123-456'.match(/^\/r\/([a-z]+-[a-z]+)$/i)).toBeNull();
-    expect('/about'.match(/^\/r\/([a-z]+-[a-z]+)$/i)).toBeNull();
+    expect('/r/'.match(ROOM_REGEX)).toBeNull();
+    expect('/r/notenough'.match(ROOM_REGEX)).toBeNull();
+    expect('/r/123-456'.match(ROOM_REGEX)).toBeNull();
+    expect('/about'.match(ROOM_REGEX)).toBeNull();
   });
 
   it('matches root path for landing page', () => {
     const pathname = '/';
-    const match = pathname.match(/^\/r\/([a-z]+-[a-z]+)$/i);
+    const match = pathname.match(ROOM_REGEX);
     expect(match).toBeNull(); // Should show landing
   });
 });
@@ -133,15 +141,19 @@ describe('setState behavior', () => {
 });
 
 describe('Room code validation', () => {
-  it('accepts valid adjective-animal codes', () => {
-    const pattern = /^[a-z]+-[a-z]+$/;
+  const pattern = /^[a-z]+-[a-z]+(-\d+)?$/;
+
+  it('accepts valid adjective-animal-number codes', () => {
+    expect(pattern.test('swift-otter-42')).toBe(true);
+    expect(pattern.test('calm-tiger-0')).toBe(true);
+    expect(pattern.test('bold-falcon-99')).toBe(true);
+  });
+
+  it('accepts legacy codes without number suffix', () => {
     expect(pattern.test('swift-otter')).toBe(true);
-    expect(pattern.test('calm-tiger')).toBe(true);
-    expect(pattern.test('bold-falcon')).toBe(true);
   });
 
   it('rejects invalid codes', () => {
-    const pattern = /^[a-z]+-[a-z]+$/;
     expect(pattern.test('')).toBe(false);
     expect(pattern.test('notenough')).toBe(false);
     expect(pattern.test('has-spaces ')).toBe(false);

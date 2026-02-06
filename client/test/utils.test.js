@@ -9,9 +9,9 @@ import {
 } from '../utils.js';
 
 describe('generateRoomCode', () => {
-  it('returns adjective-animal format', () => {
+  it('returns adjective-animal-number format', () => {
     const code = generateRoomCode();
-    expect(code).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(code).toMatch(/^[a-z]+-[a-z]+-\d+$/);
   });
 
   it('returns different codes across calls (probabilistic)', () => {

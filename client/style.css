@@ -465,6 +465,16 @@ main {
   text-decoration: underline;
 }
 
+/* Leave Button */
+.leave-btn {
+  margin-top: 1rem;
+  color: var(--text-muted);
+}
+
+.leave-btn:hover {
+  color: var(--danger);
+}
+
 /* Transfer Request */
 .transfer-request {
   text-align: center;
