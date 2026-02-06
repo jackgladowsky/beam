@@ -1,0 +1,12 @@
+{
+  "name": "beam-signaling-server",
+  "version": "1.0.0",
+  "description": "WebSocket signaling server for Beam file transfer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
