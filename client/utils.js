@@ -42,11 +42,11 @@ export function getDeviceName() {
 
   const ua = navigator.userAgent;
   let name = 'Device';
-  if (ua.includes('Mac')) name = 'Mac';
-  else if (ua.includes('Windows')) name = 'Windows PC';
-  else if (ua.includes('iPhone')) name = 'iPhone';
+  if (ua.includes('iPhone')) name = 'iPhone';
   else if (ua.includes('iPad')) name = 'iPad';
   else if (ua.includes('Android')) name = 'Android';
+  else if (ua.includes('Mac')) name = 'Mac';
+  else if (ua.includes('Windows')) name = 'Windows PC';
   else if (ua.includes('Linux')) name = 'Linux';
 
   localStorage.setItem('beam-device-name', name);

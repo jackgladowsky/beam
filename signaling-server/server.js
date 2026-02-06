@@ -1,8 +1,24 @@
+const http = require('http');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
-const wss = new WebSocketServer({ port: PORT });
 const rooms = new Map();
+
+const httpServer = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      status: 'ok',
+      rooms: rooms.size,
+      uptime: process.uptime(),
+    }));
+  } else {
+    res.writeHead(404);
+    res.end();
+  }
+});
+
+const wss = new WebSocketServer({ server: httpServer });
 
 wss.on('connection', (ws) => {
   let currentRoom = null;
@@ -82,4 +98,6 @@ wss.on('connection', (ws) => {
   }
 });
 
-console.log(`Beam signaling server running on ws://localhost:${PORT}`);
+httpServer.listen(PORT, () => {
+  console.log(`Beam signaling server running on port ${PORT}`);
+});

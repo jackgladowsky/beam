@@ -1,7 +1,7 @@
 FROM node:20-slim
 WORKDIR /app
-COPY package*.json ./
+COPY signaling-server/package*.json ./
 RUN npm install --production
-COPY server.js .
+COPY signaling-server/server.js .
 EXPOSE 8080
 CMD ["node", "server.js"]

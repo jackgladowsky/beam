@@ -1,0 +1,26 @@
+app = "beam-signaling"
+primary_region = "iad"
+
+[build]
+  dockerfile = "signaling-server/Dockerfile"
+
+[[services]]
+  internal_port = 8080
+  protocol = "tcp"
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+    force_https = true
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+
+  [[services.http_checks]]
+    interval = 15000
+    grace_period = "5s"
+    method = "GET"
+    path = "/health"
+    protocol = "http"
+    timeout = 5000

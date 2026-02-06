@@ -195,6 +195,79 @@ main {
   color: var(--text);
 }
 
+.btn-lg {
+  padding: 14px 36px;
+  font-size: 16px;
+  border-radius: var(--radius);
+}
+
+/* Landing Page */
+.landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+}
+
+.hero-title {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.hero-accent {
+  color: var(--accent);
+}
+
+.hero-subtitle {
+  font-size: 16px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 340px;
+}
+
+.steps {
+  display: flex;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+.step p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.landing-footer {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 16px;
+}
+
 /* Waiting State */
 .room-code-container {
   text-align: center;
@@ -236,6 +309,22 @@ main {
 @keyframes pulse {
   0%, 100% { opacity: 0.4; transform: scale(0.9); }
   50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* QR Code */
+.qr-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#qr-canvas {
+  display: block;
+  border-radius: 4px;
 }
 
 .divider {
@@ -360,6 +449,10 @@ main {
 .drop-zone p {
   color: var(--text-secondary);
   font-size: 15px;
+}
+
+.drop-text-mobile {
+  display: none;
 }
 
 .file-browse {
@@ -526,10 +619,19 @@ main {
   opacity: 1;
 }
 
+/* Touch targets */
+button, input, .drop-zone, .file-browse {
+  touch-action: manipulation;
+}
+
 /* Responsive */
 @media (max-width: 520px) {
   #app {
     padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
   }
 
   header {
@@ -542,5 +644,44 @@ main {
 
   .drop-zone {
     padding: 48px 24px;
+  }
+
+  .drop-text-desktop {
+    display: none;
+  }
+
+  .drop-text-mobile {
+    display: block;
+  }
+
+  .qr-container {
+    display: none;
+  }
+
+  button {
+    min-height: 44px;
+  }
+
+  .request-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .request-actions button {
+    width: 100%;
+  }
+
+  /* Landing mobile */
+  .hero-title {
+    font-size: 30px;
+  }
+
+  .steps {
+    gap: 20px;
+  }
+
+  .btn-lg {
+    width: 100%;
+    justify-content: center;
   }
 }

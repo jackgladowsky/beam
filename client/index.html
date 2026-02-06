@@ -2,8 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Beam — P2P File Transfer</title>
+  <meta name="description" content="Send files directly to anyone. Peer-to-peer, no signup, no upload limits. Open source and end-to-end encrypted via WebRTC.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Beam — P2P File Transfer">
+  <meta property="og:description" content="Send files directly to anyone. Peer-to-peer, no signup, no upload limits.">
+  <meta property="og:image" content="/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Beam — P2P File Transfer">
+  <meta name="twitter:description" content="Send files directly to anyone. Peer-to-peer, no signup, no upload limits.">
+  <meta name="twitter:image" content="/og-image.png">
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 </head>
@@ -22,8 +33,32 @@
     </header>
 
     <main>
+      <!-- Landing page -->
+      <section id="state-landing" class="state">
+        <div class="landing">
+          <h1 class="hero-title">Send files <span class="hero-accent">directly</span> to anyone</h1>
+          <p class="hero-subtitle">Peer-to-peer file transfer. No signup, no upload limits, no data stored.</p>
+          <button id="create-room-btn" class="btn-primary btn-lg">Create a room</button>
+          <div class="steps">
+            <div class="step">
+              <div class="step-number">1</div>
+              <p>Create a room</p>
+            </div>
+            <div class="step">
+              <div class="step-number">2</div>
+              <p>Share the link</p>
+            </div>
+            <div class="step">
+              <div class="step-number">3</div>
+              <p>Transfer files</p>
+            </div>
+          </div>
+          <p class="landing-footer">Open source · End-to-end encrypted via WebRTC · No data stored</p>
+        </div>
+      </section>
+
       <!-- Waiting for peer -->
-      <section id="state-waiting" class="state active">
+      <section id="state-waiting" class="state">
         <div class="room-code-container">
           <div class="room-label">Your room</div>
           <div class="room-code" id="room-code"></div>
@@ -34,6 +69,9 @@
             </svg>
             Copy link
           </button>
+        </div>
+        <div class="qr-container" id="qr-container">
+          <canvas id="qr-canvas"></canvas>
         </div>
         <div class="waiting-indicator" id="waiting-indicator">
           <div class="pulse-dot"></div>
@@ -61,7 +99,8 @@
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          <p>Drag a file or <span class="file-browse">browse</span></p>
+          <p class="drop-text-desktop">Drag a file or <span class="file-browse">browse</span></p>
+          <p class="drop-text-mobile">Tap to select a file</p>
         </div>
       </section>
 

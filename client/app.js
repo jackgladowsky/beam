@@ -8,9 +8,11 @@ import {
   formatFileSize,
   formatSpeed,
 } from './utils.js';
+import qrcode from 'qrcode-generator';
 
 // --- Config ---
 const WS_URL = import.meta.env.VITE_WS_URL || `ws://${location.hostname}:8080`;
+const ONE_GB = 1024 * 1024 * 1024;
 
 // --- State ---
 let roomCode = null;
@@ -21,6 +23,7 @@ let transfer = null;
 let rtcReady = false;
 let currentTransferId = null;
 let receivedFile = null;
+let currentState = null;
 
 // Speed tracking
 let speedLastBytes = 0;
@@ -32,23 +35,52 @@ const $ = (id) => document.getElementById(id);
 
 // --- Init ---
 (function init() {
+  localPeer = { id: generateId(), name: getDeviceName() };
+  $('device-name').textContent = localPeer.name;
+
   const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+)$/i);
   if (match) {
     roomCode = match[1].toLowerCase();
+    $('room-code').textContent = roomCode;
+    $('room-badge').textContent = roomCode;
+    bindEvents();
+    connectSignaling();
   } else {
-    roomCode = generateRoomCode();
-    history.replaceState(null, '', `/r/${roomCode}`);
+    setState('landing');
+    $('create-room-btn').addEventListener('click', createRoom);
   }
 
-  localPeer = { id: generateId(), name: getDeviceName() };
+  window.addEventListener('popstate', onPopState);
+})();
 
+function createRoom() {
+  roomCode = generateRoomCode();
+  history.pushState(null, '', `/r/${roomCode}`);
   $('room-code').textContent = roomCode;
   $('room-badge').textContent = roomCode;
-  $('device-name').textContent = localPeer.name;
-
   bindEvents();
   connectSignaling();
-})();
+}
+
+function onPopState() {
+  const match = location.pathname.match(/^\/r\/([a-z]+-[a-z]+)$/i);
+  if (!match) {
+    // Navigated back to /
+    if (signaling) {
+      signaling.leave();
+      signaling.disconnect();
+      signaling = null;
+    }
+    if (transfer) {
+      transfer.close();
+      transfer = null;
+    }
+    roomCode = null;
+    remotePeer = null;
+    rtcReady = false;
+    setState('landing');
+  }
+}
 
 // --- Events ---
 function bindEvents() {
@@ -97,6 +129,35 @@ function joinRoom() {
   }
 }
 
+// --- QR Code ---
+function renderQRCode() {
+  const url = `${location.origin}/r/${roomCode}`;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+
+  const canvas = $('qr-canvas');
+  const moduleCount = qr.getModuleCount();
+  const cellSize = 4;
+  const margin = 8;
+  const size = moduleCount * cellSize + margin * 2;
+  canvas.width = size;
+  canvas.height = size;
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = '#f59e0b';
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (qr.isDark(row, col)) {
+        ctx.fillRect(col * cellSize + margin, row * cellSize + margin, cellSize, cellSize);
+      }
+    }
+  }
+}
+
 // --- Signaling ---
 async function connectSignaling() {
   signaling = new SignalingClient(WS_URL);
@@ -115,6 +176,7 @@ async function connectSignaling() {
       setState('connected');
     } else {
       setState('waiting');
+      renderQRCode();
     }
   });
 
@@ -132,10 +194,19 @@ async function connectSignaling() {
       transfer = null;
     }
     setState('waiting');
+    renderQRCode();
     showToast('Peer disconnected');
   });
 
   signaling.on('error', (msg) => showToast(msg.message || 'Error'));
+
+  signaling.on('reconnecting', (msg) => {
+    showToast(`Reconnecting... (attempt ${msg.attempt})`);
+  });
+
+  signaling.on('reconnect-failed', () => {
+    showToast('Connection lost. Please refresh.');
+  });
 
   signaling.joinRoom(roomCode, localPeer);
 }
@@ -163,6 +234,10 @@ function setupTransfer(initiator) {
   transfer.on('disconnected', () => {
     rtcReady = false;
     $('drop-zone').classList.add('disabled');
+  });
+
+  transfer.on('error', (err) => {
+    showToast(err.message || 'Connection error');
   });
 
   transfer.on('transfer-request', (req) => {
@@ -209,6 +284,12 @@ function sendFile(file) {
   if (!transfer?.isReady) {
     showToast('Connection not ready');
     return;
+  }
+
+  if (file.size > ONE_GB) {
+    if (!confirm(`This file is ${formatFileSize(file.size)}. Large files may take a while over a peer-to-peer connection. Continue?`)) {
+      return;
+    }
   }
 
   currentTransferId = transfer.sendFile(file);
@@ -262,11 +343,25 @@ function setState(name) {
   document.querySelectorAll('.state').forEach((el) => el.classList.remove('active'));
   $((`state-${name}`)).classList.add('active');
 
+  // Hide header on landing page, show it otherwise
+  const header = document.querySelector('header');
+  header.style.display = name === 'landing' ? 'none' : '';
+
   if (name === 'connected') {
     $('peer-name').textContent = remotePeer?.name || 'Peer';
     $('room-badge').textContent = roomCode;
   }
+
+  // Track current state for beforeunload
+  currentState = name;
 }
+
+// --- Beforeunload ---
+window.addEventListener('beforeunload', (e) => {
+  if (currentState === 'transferring') {
+    e.preventDefault();
+  }
+});
 
 // --- Device Name ---
 function editDeviceName() {

@@ -1,5 +1,6 @@
 const CHUNK_SIZE = 64 * 1024; // 64 KB
 const MAX_BUFFER = 1 * 1024 * 1024; // 1 MB
+const CONNECT_TIMEOUT = 15000; // 15 seconds
 
 const RTC_CONFIG = {
   iceServers: [
@@ -7,6 +8,14 @@ const RTC_CONFIG = {
     { urls: 'stun:stun1.l.google.com:19302' },
   ],
 };
+
+if (import.meta.env.VITE_TURN_URL) {
+  RTC_CONFIG.iceServers.push({
+    urls: import.meta.env.VITE_TURN_URL,
+    username: import.meta.env.VITE_TURN_USERNAME || '',
+    credential: import.meta.env.VITE_TURN_CREDENTIAL || '',
+  });
+}
 
 export class FileTransfer {
   constructor(signalingClient, localPeerId) {
@@ -21,6 +30,7 @@ export class FileTransfer {
     this._receivedBytes = 0;
     this._closed = false;
     this._signalQueue = Promise.resolve();
+    this._connectTimer = null;
     this._handlers = {
       'connected': [],
       'disconnected': [],
@@ -28,6 +38,7 @@ export class FileTransfer {
       'transfer-declined': [],
       'progress': [],
       'complete': [],
+      'error': [],
     };
 
     // Store reference so we can remove it in close()
@@ -55,6 +66,13 @@ export class FileTransfer {
     const offer = await this.pc.createOffer();
     await this.pc.setLocalDescription(offer);
     this.signaling.sendSignal(peerId, { type: 'offer', sdp: this.pc.localDescription });
+
+    // Start connection timeout
+    this._connectTimer = setTimeout(() => {
+      if (!this.isReady && !this._closed) {
+        this._emit('error', { message: 'Connection timed out. The peer may be unreachable.' });
+      }
+    }, CONNECT_TIMEOUT);
   }
 
   async _handleSignal(from, data) {
@@ -112,8 +130,13 @@ export class FileTransfer {
       if (this._closed) return;
       const state = this.pc.connectionState;
       if (state === 'connected') {
+        clearTimeout(this._connectTimer);
         this._emit('connected');
-      } else if (state === 'disconnected' || state === 'failed' || state === 'closed') {
+      } else if (state === 'failed') {
+        clearTimeout(this._connectTimer);
+        this._emit('error', { message: 'Peer connection failed. Try refreshing or check your network.' });
+        this._emit('disconnected');
+      } else if (state === 'disconnected' || state === 'closed') {
         this._emit('disconnected');
       }
     };
@@ -123,7 +146,10 @@ export class FileTransfer {
     channel.binaryType = 'arraybuffer';
 
     channel.onopen = () => {
-      if (!this._closed) this._emit('connected');
+      if (!this._closed) {
+        clearTimeout(this._connectTimer);
+        this._emit('connected');
+      }
     };
 
     channel.onmessage = (event) => {
@@ -269,6 +295,7 @@ export class FileTransfer {
 
   close() {
     this._closed = true;
+    clearTimeout(this._connectTimer);
     this.signaling.off('signal', this._onSignal);
     if (this.dc) this.dc.close();
     if (this.pc) this.pc.close();
